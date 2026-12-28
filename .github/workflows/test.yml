@@ -44,3 +44,21 @@ jobs:
           path: |
             out/Kokten.exe
             out/ekran.png
+  # v ile başlayan etiketlerde, testten geçen exe'yi beta olarak yayımlar
+  surum:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kokten
+          path: paket
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { cat docs/surum-notu.md; echo; echo "SHA-256: \`$(sha256sum paket/Kokten.exe | cut -d' ' -f1)\`"; } > not.md
+          gh release create "$GITHUB_REF_NAME" paket/Kokten.exe --prerelease --title "Kökten ${GITHUB_REF_NAME#v}" --notes-file not.md
