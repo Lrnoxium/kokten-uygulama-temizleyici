@@ -22,3 +22,25 @@ jobs:
       - name: Test
         shell: cmd
         run: out\test\Tests.exe
+      - name: Arayüz açılıyor mu
+        shell: powershell
+        run: |
+          $p = Start-Process out\Kokten.exe -PassThru
+          Start-Sleep 25
+          if ($p.HasExited) { throw "Kokten.exe kapandi: $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+          $i.Save("$PWD\out\ekran.png")
+          $p.Refresh()
+          "Pencere: '$($p.MainWindowTitle)' yanit veriyor: $($p.Responding)"
+          if (-not $p.Responding -or $p.MainWindowTitle -ne ('K' + [char]0xF6 + 'kten')) { throw 'Ana pencere acilmadi' }
+          $p.Kill()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kokten
+          path: |
+            out/Kokten.exe
+            out/ekran.png
