@@ -1,0 +1,24 @@
+name: Test
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle
+        shell: cmd
+        run: |
+          mkdir out
+          set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+          set R=/r:System.dll,System.Core.dll,System.Drawing.dll,System.Windows.Forms.dll
+          %CSC% /nologo /codepage:65001 /platform:x64 /optimize+ /target:winexe /win32res:res\kokten.res %R% /out:out\Kokten.exe src\*.cs || exit /b 1
+          mkdir out\test
+          %CSC% /nologo /codepage:65001 /platform:x64 /main:Kokten.Tests %R% /out:out\test\Tests.exe src\*.cs test\Tests.cs || exit /b 1
+      - name: Test
+        shell: cmd
+        run: out\test\Tests.exe
